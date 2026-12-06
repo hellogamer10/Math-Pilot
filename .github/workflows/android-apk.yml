@@ -15,23 +15,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract MathPilot project
-        run: |
-          mkdir -p "$RUNNER_TEMP/mathpilot-src"
-          unzip -q "$GITHUB_WORKSPACE/MathPilot-Android-Source-with-Cloud-Build.zip" -d "$RUNNER_TEMP/mathpilot-src"
-
-          PROJECT_DIR=$(find "$RUNNER_TEMP/mathpilot-src" -type f -path '*/rust-core/Cargo.toml' -print -quit)
-
-          if [ -z "$PROJECT_DIR" ]; then
-            echo "ERROR: rust-core/Cargo.toml not found"
-            find "$RUNNER_TEMP/mathpilot-src" -maxdepth 5 -type f
-            exit 1
-          fi
-
-          PROJECT_DIR="${PROJECT_DIR%/rust-core/Cargo.toml}"
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "Found project: $PROJECT_DIR"
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -41,37 +24,31 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install Android SDK and NDK
+      - name: Install Android SDK
         run: |
-          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018"
-
-          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
-
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android
-
-      - name: Install cargo-ndk
-        run: cargo install cargo-ndk --locked
-
-      - name: Build Rust library
-        run: |
-          cd "$PROJECT_DIR/rust-core"
-
-          cargo ndk -t arm64-v8a -p 29 -- build --release
-
-          mkdir -p "$PROJECT_DIR/app/src/main/jniLibs/arm64-v8a"
-
-          cp target/aarch64-linux-android/release/libmathpilot_core.so \
-            "$PROJECT_DIR/app/src/main/jniLibs/arm64-v8a/"
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '8.11.1'
 
-      - name: Build Android APK
+      - name: Extract Kotlin project
+        run: |
+          mkdir -p "$RUNNER_TEMP/mathpilot"
+          unzip -q MathPilot-Kotlin-Overlay.zip -d "$RUNNER_TEMP/mathpilot"
+
+          PROJECT_FILE=$(find "$RUNNER_TEMP/mathpilot" -type f -path '*/app/build.gradle.kts' -print -quit)
+
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "ERROR: Kotlin Android project not found"
+            exit 1
+          fi
+
+          PROJECT_DIR="${PROJECT_FILE%/app/build.gradle.kts}"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Build MathPilot APK
         run: |
           cd "$PROJECT_DIR"
           gradle --no-daemon assembleDebug
