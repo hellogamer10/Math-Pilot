@@ -32,7 +32,7 @@ jobs:
       - name: Extract project
         run: |
           mkdir -p "$RUNNER_TEMP/mathpilot"
-          unzip -q MathPilot-OCR-Plus-Overlay-Status.zip -d "$RUNNER_TEMP/mathpilot"
+          unzip -q MathPilot-OCR-Context-Fix.zip -d "$RUNNER_TEMP/mathpilot"
 
           FILE=$(find "$RUNNER_TEMP/mathpilot" -type f -path '*/app/build.gradle.kts' -print -quit)
 
