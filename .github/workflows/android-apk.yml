@@ -10,28 +10,32 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout source
+        uses: actions/checkout@v4
 
       - name: Extract project
         run: |
           unzip -q MathPilot-Android-Source-with-Cloud-Build.zip
-          cd MathPilot
-          echo "PROJECT_DIR=$GITHUB_WORKSPACE/MathPilot" >> $GITHUB_ENV
+          test -d MathPilot
 
-      - uses: actions/setup-java@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
 
       - name: Install Android tools
         run: |
           sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018"
-          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> $GITHUB_ENV
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
 
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
 
@@ -44,8 +48,8 @@ jobs:
           cp rust-core/target/aarch64-linux-android/release/libmathpilot_core.so app/src/main/jniLibs/arm64-v8a/
           gradle --no-daemon assembleDebug
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
           name: MathPilot-APK
           path: MathPilot/app/build/outputs/apk/debug/app-debug.apk
-          
